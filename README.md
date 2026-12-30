@@ -3,6 +3,13 @@
 A camera looks at a pen, a small image model decides whether its cap is
 missing, and a cost rule decides what to do about it.
 
+This is a small-scale experiment. It simulates, on a tabletop, a quality
+inspection step that could run in a larger production environment: inspect each
+item, sort it into pass, rework or scrap, record the decision, and weigh the
+cost of mistakes. Pens stand in for the product. A real line would also need
+fixed lighting and positioning, far more test data, and automatic handling at
+production speed.
+
 | `good` → pass | `no_cap` → rework: "Add cap" |
 |---|---|
 | ![Pen with its cap on](docs/good.jpg) | ![Pen with no cap](docs/no_cap.jpg) |
