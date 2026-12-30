@@ -47,15 +47,15 @@ second cost rule below is for.
 Amounts are in US dollars. The pen price is real: the
 [uniball Vision](https://www.unibrands.co/products/vision-rollerball-pens),
 which most of my pens are like, sold for \$2.59 on 30 December 2026. That is a
-shop price, so a factory would use its own, lower, value. **The other numbers
-are estimates**, not measured costs.
+shop price, so a factory would use its own, lower, value. The time to fit a cap
+is measured: 5 caps by hand in 10 seconds. **The other numbers are estimates.**
 
 | Symbol | Meaning | Value |
 |---|---|---|
 | $V$ | value of a good pen (real price) | 2.59 |
 | $c$ | one replacement cap | 0.10 |
 | $w$ | labour per hour | 20.00 |
-| $t_f$ | seconds to fit a cap | 15 |
+| $t_f$ | seconds to fit a cap (measured) | 2 |
 | $t_h$ | seconds to check a pen | 5 |
 | $p$ | chance that rework succeeds | 0.95 |
 | $D$ | cost of scrapping a pen | 0.02 |
@@ -69,26 +69,26 @@ check afterwards):
 ```math
 h = \frac{w \, t_h}{3600} \approx 0.028
 \qquad
-C = c + \frac{w \, t_f}{3600} + h \approx 0.211
+C = c + \frac{w \, t_f}{3600} + h \approx 0.139
 ```
 
 Rework gives a good pen with probability $p$, and a scrapped one otherwise. Its
 average value is:
 
 ```math
-R = pV - (1-p)D - C \approx 2.25
+R = pV - (1-p)D - C \approx 2.32
 ```
 
 Scrapping is worth $-D$. Rework is better when $R > -D$, which simplifies to:
 
 ```math
-p > \frac{C}{V + D} \approx 0.08
+p > \frac{C}{V + D} \approx 0.05
 ```
 
-So with these numbers, rework pays off if it succeeds more than about 8% of
-the time. For a pen worth about 0.20 or less, scrapping wins.
+So with these numbers, rework pays off if it succeeds more than about 5% of
+the time. For a pen worth about 0.12 or less, scrapping wins.
 
-The cap matters more. Rework only pays while a cap costs less than about 2.37,
+The cap matters more. Rework only pays while a cap costs less than about 2.44,
 so buying a whole new pen just to take its cap would be worse than scrapping.
 
 ### Rule 2: how sure must the model be to pass a pen?
@@ -103,7 +103,7 @@ Let $q$ be the chance that a pen the model calls good really has no cap.
 Passing is cheaper only while $q$ stays below:
 
 ```math
-q^{*} = \frac{h}{h + E + \max(R,\,-D)} \approx 0.0053
+q^{*} = \frac{h}{h + E + \max(R,\,-D)} \approx 0.0052
 ```
 
 So a pen should pass only when the model is at least $1 - q^{*} \approx 99.5\%$
@@ -147,7 +147,7 @@ The training and test photos are not included.
 ## Next
 
 - Measure accuracy on pens the model has never seen
-- Replace the estimated costs with measured ones
+- Replace the remaining cost estimates with measured ones
 - Add the classes `empty`, `cap_wrong_end`, `wrong_cap` and `broken`
 - Drive a servo from an Arduino UNO
 - Bayesian success rates, yield prediction and a control chart

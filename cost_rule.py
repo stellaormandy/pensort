@@ -2,8 +2,8 @@
 
 Run:   python cost_rule.py
 
-Edit the numbers in COSTS (US dollars). The pen price is real; the rest are
-estimates.
+Edit the numbers in COSTS (US dollars). The pen price and cap fitting
+time are real; the rest are estimates.
 """
 
 import csv
@@ -41,10 +41,11 @@ COSTS = Costs(
     # Retail price of one uniball Vision, unibrands.co, 30 Dec 2026.
     # A factory would use its own, lower, value per pen.
     pen_value=2.59,
+    # Measured by hand: 5 caps in 10 seconds.
+    rework_seconds=2,
     # Everything below is an estimate.
     cap_cost=0.10,
     labour_per_hour=20.00,
-    rework_seconds=15,
     check_seconds=5,
     rework_success=0.95,
     scrap_cost=0.02,
@@ -131,5 +132,5 @@ def try_on_log(needed):
 
 
 if __name__ == "__main__":
-    print("US dollars. Real pen price; the other costs are estimates.\n")
+    print("US dollars. Real pen price and fitting time; the rest are estimates.\n")
     try_on_log(report(COSTS))
