@@ -89,11 +89,12 @@ def rework_or_scrap(c):
 def max_no_cap_risk(c):
     """Highest chance of a missing cap at which passing is still cheaper.
 
-    Checking a pen that was fine wastes one check. Passing a pen with no cap
-    costs the escape, plus whatever fixing (or scrapping) it would have saved.
+    A check costs the same whether or not the cap is missing. If it is missing,
+    checking avoids the escape and gains the value of fixing (or scrapping) it.
+    Passing is cheaper while  risk * saved_by_catching < check_cost.
     """
     saved_by_catching = c.escape_cost + max(rework_value(c), scrap_value(c))
-    return c.check_cost / (c.check_cost + saved_by_catching)
+    return min(1.0, c.check_cost / saved_by_catching)
 
 
 def report(c):

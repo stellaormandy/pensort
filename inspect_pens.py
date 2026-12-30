@@ -2,11 +2,17 @@
 
 Run:   python inspect_pens.py --camera 1
 
-Keys:  P      type a pen ID (Enter to accept)
+Keys:  P      type a pen ID (Enter to accept); this starts a new unit
+       R      I have just reworked this pen, so the next photo is a re-check
+       N      same pen, new unit (e.g. I took its cap off to make a new defect)
        Space  capture the pen, and later move on to the next one
        G / C  my label: good / no cap
        Esc    cancel a capture before labelling it
        Q      quit and print a summary
+
+A unit is one item going through the cell. "attempt" counts every photo of a
+pen; "rework_number" counts how often the unit has been reworked. Only the
+second one can be used to work out how often rework succeeds.
 
 Results go to inspections.csv, and each photo goes to inspection_photos/ so
 mistakes can be studied later. Nothing is ever saved to train/ or test/.
@@ -26,7 +32,8 @@ from live_label import (CLASSES, GREEN, MAX_ID_LENGTH, MODEL_DIR, ROOT, WHITE, Y
 
 LOG_PATH = ROOT / "inspections.csv"
 PHOTO_DIR = ROOT / "inspection_photos"
-LOG_COLUMNS = ["time", "pen_id", "attempt", "my_label", "model_label", "confidence", "bin"]
+LOG_COLUMNS = ["time", "pen_id", "attempt", "my_label", "model_label", "confidence", "bin",
+               "unit_id", "rework_number", "model_version"]
 WINDOW = "Pen inspection"
 
 # What to do with each class: (bin, on-screen instruction).
@@ -66,9 +73,33 @@ def read_log():
         return list(csv.DictReader(f))
 
 
+def check_log_columns():
+    """Stop if the log has other columns, or new rows would not line up."""
+    if not LOG_PATH.exists() or LOG_PATH.stat().st_size == 0:
+        return
+    with open(LOG_PATH, newline="") as f:
+        columns = next(csv.reader(f))
+    if columns != LOG_COLUMNS:
+        sys.exit(f"{LOG_PATH} has columns {columns},\nbut this script writes "
+                 f"{LOG_COLUMNS}.\nRename the old file to start a new log.")
+
+
 def next_attempt(pen_id):
-    """1 the first time a pen is inspected, 2 when it comes back, and so on."""
+    """Photo number for this pen: 1 for its first photo ever, then 2, and so on."""
     return 1 + sum(row["pen_id"] == pen_id for row in read_log())
+
+
+def new_unit_id(pen_id):
+    """n01-1 for the first unit logged with pen n01, then n01-2, and so on."""
+    used = [int(row["unit_id"].rsplit("-", 1)[1]) for row in read_log()
+            if row["pen_id"] == pen_id and row["unit_id"]]
+    return f"{pen_id}-{max(used, default=0) + 1}"
+
+
+def model_version(folder):
+    """models/v5/converted_keras -> v5"""
+    folder = Path(folder).resolve()
+    return folder.parent.name if folder.name == "converted_keras" else folder.name
 
 
 def log_result(row):
@@ -92,7 +123,7 @@ def save_photo(photo, pen_id, attempt, now):
     return path
 
 
-def inspect(photo, pen_id, my_label, model, labels):
+def inspect(photo, pen_id, unit_id, rework_number, my_label, model, labels, version):
     """Classify the photo, sort the pen and log it. Returns the logged row.
 
     The model runs only after my label is in, so its answer can't sway mine.
@@ -110,6 +141,9 @@ def inspect(photo, pen_id, my_label, model, labels):
         "model_label": model_label,
         "confidence": f"{confidence:.4f}",
         "bin": bin_name,
+        "unit_id": unit_id,
+        "rework_number": rework_number,
+        "model_version": version,
     }
     path = save_photo(photo, pen_id, attempt, now)
     try:
@@ -128,7 +162,8 @@ def result_lines(row):
         (instructions[row["bin"]], GREEN if row["bin"] == "pass" else YELLOW),
         (f"Model: {row['model_label']} {float(row['confidence']):.1%}   "
          f"You: {row['my_label']}", WHITE if agree else RED),
-        (f"Pen {row['pen_id']}, attempt {row['attempt']}   Space = continue", WHITE),
+        (f"Unit {row['unit_id']}, rework {row['rework_number']}   Space = continue", WHITE),
+        ("R = I reworked it   N = new unit   P = other pen", WHITE),
     ]
 
 
@@ -157,10 +192,11 @@ def print_summary(rows):
                   f"({float(r['confidence']):.1%})")
 
 
-def run(camera, model, labels, done):
+def run(camera, model, labels, version, done):
     """Main loop. Each logged row is also added to `done` for the summary."""
     mode = "typing"  # typing -> live -> labelling -> result -> live ...
     pen_id, typed = "", ""
+    unit_id, rework_number = "", 0
     photo = row = None
     failed_reads = 0
 
@@ -185,7 +221,8 @@ def run(camera, model, labels, done):
                 lines = [(f"Pen ID: {typed}_", YELLOW),
                          ("Type an ID, then press Enter", WHITE)]
             else:
-                lines = [(f"Pen {pen_id}   Space = inspect   P = new pen   Q = quit", WHITE)]
+                lines = [(f"Unit {unit_id}, rework {rework_number}   Space = inspect", WHITE),
+                         ("P = other pen   Q = quit", WHITE)]
             view = draw(live, lines)
 
         cv2.imshow(WINDOW, view)
@@ -200,6 +237,7 @@ def run(camera, model, labels, done):
         if mode == "typing":
             if key in (10, 13) and typed:
                 pen_id, mode = typed, "live"
+                unit_id, rework_number = new_unit_id(pen_id), 0
             elif key in (8, 127):
                 typed = typed[:-1]
             elif key == 27:
@@ -220,7 +258,8 @@ def run(camera, model, labels, done):
 
         elif mode == "labelling":
             if char in LABEL_KEYS:
-                row = inspect(photo, pen_id, LABEL_KEYS[char], model, labels)
+                row = inspect(photo, pen_id, unit_id, rework_number, LABEL_KEYS[char],
+                              model, labels, version)
                 done.append(row)
                 mode = "result"
             elif key == 27:
@@ -230,6 +269,12 @@ def run(camera, model, labels, done):
             if char == "q":
                 return
             if key == 32:
+                mode = "live"
+            elif char == "r" and row["my_label"] != "good":  # good pens need no rework
+                rework_number += 1
+                mode = "live"
+            elif char == "n":
+                unit_id, rework_number = new_unit_id(pen_id), 0
                 mode = "live"
             elif char == "p":
                 typed, mode = "", "typing"
@@ -242,6 +287,7 @@ def main():
                         help="folder with keras_model.h5 and labels.txt")
     args = parser.parse_args()
 
+    check_log_columns()
     model, labels = load_classifier(args.model)
     print(f"Passing pens only when the model is at least {PASS_CONFIDENCE:.1%} sure.")
     camera = cv2.VideoCapture(args.camera)
@@ -249,7 +295,7 @@ def main():
         sys.exit(f"Could not open camera {args.camera}. Try another --camera number.")
     done = []
     try:
-        run(camera, model, labels, done)
+        run(camera, model, labels, model_version(args.model), done)
     finally:
         camera.release()
         cv2.destroyAllWindows()

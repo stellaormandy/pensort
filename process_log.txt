@@ -93,6 +93,15 @@ HAND instead of PASS. This would have stopped the one bad pen that got through
 in step 10. The cost is some extra checks: 2 of the 10 capped test photos fall
 below the limit too.
 
+### 13. Fixed two mistakes found in a review
+- The limit in rule 2 counted the cost of a check twice. The formula is now
+  h / (E + max(R, -D)). The allowed risk moved from 0.519% to 0.522%, so the
+  limit is still 99.5% and no decision changed.
+- The attempt column counts every photo of a pen, so it could not show whether
+  rework worked. inspections.csv now also records the unit, how many times it
+  was reworked and the model version. The first 18 rows leave the unit and
+  rework number blank, because they were not recorded.
+
 ## Results
 
                                             v3       v4       v5

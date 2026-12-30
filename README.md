@@ -102,10 +102,11 @@ Let $q$ be the chance that a pen the model calls good really has no cap.
   I lose $E$ and also miss the value of fixing it, $R$ (or $-D$, if scrapping
   is better).
 
-Passing is cheaper only while $q$ stays below:
+Passing is cheaper only while the average loss from passing is below the cost
+of a check, $q \, (E + \max(R,\,-D)) < h$. So $q$ must stay below:
 
 ```math
-q^{*} = \frac{h}{h + E + \max(R,\,-D)} \approx 0.0052
+q^{*} = \frac{h}{E + \max(R,\,-D)} \approx 0.0052
 ```
 
 So a pen should pass only when the model is at least $1 - q^{*} \approx 99.5\%$
@@ -129,6 +130,20 @@ python -m pip install -r requirements.txt
 python cost_rule.py                  # the cost maths, no camera needed
 python inspect_pens.py --camera 0    # inspect pens; try 1 for another camera
 ```
+
+While inspecting:
+
+| Key | Use it when |
+|---|---|
+| P | you put down a different pen: type its ID |
+| Space | you want to inspect the pen, or take another photo of it |
+| R | you have just reworked this pen, before inspecting it again |
+| N | the same pen now stands in for a new item, e.g. you took its cap off |
+
+Each row in `inspections.csv` has a `unit_id` (the item being made) and a
+`rework_number` (how many times that item has been reworked). `attempt` only
+counts photos of a pen, so it must not be used to measure rework success.
+The first 18 rows were logged before these columns existed and leave them blank.
 
 | File | Purpose |
 |---|---|
