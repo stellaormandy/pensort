@@ -31,7 +31,6 @@ it to predictions.csv. It never writes to the test folder.
 Setup problems I solved:
 - My Miniconda was the Intel version on an Apple chip, so I made a separate
   Apple-chip Python 3.11 environment.
-- macOS blocked the camera until I gave permission.
 
 ### 3. Tested model v3: 14 of 20
 It got all 10 no_cap photos right but only 4 of 10 good ones. Preparing the
@@ -40,7 +39,7 @@ not the cause.
 
 ### 4. Fixed the camera setup
 My first 8 live photos were handheld in front of the webcam. They looked
-nothing like my table photos, and v3 got only 3 of 8 right. I moved them to
+nothing like my table photos, and v3 got only 3 of 8 right. moved them to
 handheld_trial/ and switched to the iPhone above the table.
 
 ### 5. Collected 23 more training photos
@@ -66,7 +65,7 @@ and 312 no_cap photos. v5 used the same original photos as v4 and the default
 training settings.
 
 ### 9. Tried v5 live
-It was correct on every pen I tried with the iPhone. I did not log these, so
+correct on every pen I tried with the iPhone. I did not log these, so
 this is a trial and not a measured score.
 
 ### 10. Built the inspection script (inspect_pens.py)
