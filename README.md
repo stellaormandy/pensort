@@ -44,11 +44,15 @@ second cost rule below is for.
 
 ## The cost maths
 
-The numbers here are **placeholders**, not measured costs.
+Amounts are in US dollars. The pen price is real: the
+[uniball Vision](https://www.unibrands.co/products/vision-rollerball-pens),
+which most of my pens are like, sold for \$2.59 on 30 December 2026. That is a
+shop price, so a factory would use its own, lower, value. **The other numbers
+are estimates**, not measured costs.
 
-| Symbol | Meaning | Placeholder |
+| Symbol | Meaning | Value |
 |---|---|---|
-| $V$ | value of a good pen | 1.50 |
+| $V$ | value of a good pen (real price) | 2.59 |
 | $c$ | one replacement cap | 0.10 |
 | $w$ | labour per hour | 20.00 |
 | $t_f$ | seconds to fit a cap | 15 |
@@ -72,17 +76,20 @@ Rework gives a good pen with probability $p$, and a scrapped one otherwise. Its
 average value is:
 
 ```math
-R = pV - (1-p)D - C \approx 1.21
+R = pV - (1-p)D - C \approx 2.25
 ```
 
 Scrapping is worth $-D$. Rework is better when $R > -D$, which simplifies to:
 
 ```math
-p > \frac{C}{V + D} \approx 0.14
+p > \frac{C}{V + D} \approx 0.08
 ```
 
-So with these numbers, rework pays off if it succeeds more than about 14% of
+So with these numbers, rework pays off if it succeeds more than about 8% of
 the time. For a pen worth about 0.20 or less, scrapping wins.
+
+The cap matters more. Rework only pays while a cap costs less than about 2.37,
+so buying a whole new pen just to take its cap would be worse than scrapping.
 
 ### Rule 2: how sure must the model be to pass a pen?
 
@@ -96,10 +103,10 @@ Let $q$ be the chance that a pen the model calls good really has no cap.
 Passing is cheaper only while $q$ stays below:
 
 ```math
-q^{*} = \frac{h}{h + E + \max(R,\,-D)} \approx 0.0066
+q^{*} = \frac{h}{h + E + \max(R,\,-D)} \approx 0.0053
 ```
 
-So a pen should pass only when the model is at least $1 - q^{*} \approx 99.3\%$
+So a pen should pass only when the model is at least $1 - q^{*} \approx 99.5\%$
 sure, and otherwise be checked by hand. On my first 18 inspections this would
 have held one pen, and it was the one the model got wrong.
 
@@ -140,7 +147,7 @@ The training and test photos are not included.
 ## Next
 
 - Measure accuracy on pens the model has never seen
-- Replace the placeholder costs with real ones
+- Replace the estimated costs with measured ones
 - Add the classes `empty`, `cap_wrong_end`, `wrong_cap` and `broken`
 - Drive a servo from an Arduino UNO
 - Bayesian success rates, yield prediction and a control chart

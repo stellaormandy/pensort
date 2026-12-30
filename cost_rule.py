@@ -2,7 +2,8 @@
 
 Run:   python cost_rule.py
 
-Edit the numbers in COSTS. They are placeholders until I replace them.
+Edit the numbers in COSTS (US dollars). The pen price is real; the rest are
+estimates.
 """
 
 import csv
@@ -36,8 +37,11 @@ class Costs:
         return self.cap_cost + self.labour(self.rework_seconds) + self.check_cost
 
 
-COSTS = Costs(  # PLACEHOLDERS
-    pen_value=1.50,
+COSTS = Costs(
+    # Retail price of one uniball Vision, unibrands.co, 30 Dec 2026.
+    # A factory would use its own, lower, value per pen.
+    pen_value=2.59,
+    # Everything below is an estimate.
     cap_cost=0.10,
     labour_per_hour=20.00,
     rework_seconds=15,
@@ -69,6 +73,12 @@ def break_even_success(c):
     return c.rework_cost / (c.pen_value + c.scrap_cost)
 
 
+def max_cap_cost(c):
+    """The most a cap can cost before scrapping becomes the better choice."""
+    other_costs = c.rework_cost - c.cap_cost
+    return c.rework_success * (c.pen_value + c.scrap_cost) - other_costs
+
+
 def rework_or_scrap(c):
     return "rework" if rework_value(c) > scrap_value(c) else "scrap"
 
@@ -92,10 +102,12 @@ def report(c):
     print(f"  Average value if scrapped: {scrap_value(c):+.2f}")
     print(f"  Rework must succeed at least {break_even_success(c):.0%} of the time "
           f"(assumed: {c.rework_success:.0%})")
+    print(f"  Rework pays only while a cap costs less than {max_cap_cost(c):.2f} "
+          f"(assumed: {c.cap_cost:.2f})")
     print(f"  Decision: {rework_or_scrap(c).upper()}")
 
     print("\n  If the pen were worth:")
-    for value in (0.10, 0.20, 0.30, 0.50, 1.00, 2.00):
+    for value in (0.10, 0.20, 0.30, 0.50, 1.00, 2.59):
         print(f"    {value:.2f} -> {rework_or_scrap(replace(c, pen_value=value))}")
 
     needed = 1 - max_no_cap_risk(c)
@@ -119,5 +131,5 @@ def try_on_log(needed):
 
 
 if __name__ == "__main__":
-    print("Using the numbers in COSTS (placeholders until edited)\n")
+    print("US dollars. Real pen price; the other costs are estimates.\n")
     try_on_log(report(COSTS))
