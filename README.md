@@ -1,0 +1,141 @@
+# Pen inspection cell
+
+A camera looks at a pen, a small image model decides whether its cap is
+missing, and a cost rule decides what to do about it.
+
+| `good` → pass | `no_cap` → rework: "Add cap" |
+|---|---|
+| ![Pen with its cap on](docs/good.jpg) | ![Pen with no cap](docs/no_cap.jpg) |
+
+**Status:** the camera, model, inspection log and cost rule work. Sorting is
+done by hand from on-screen instructions. An Arduino and servo come next.
+
+## How it works
+
+1. An iPhone above the table sends live video to a Python script.
+2. I place a pen and give **my** label first, so the model can't sway me.
+3. The model (Teachable Machine, exported to Keras) gives its label and confidence.
+4. The decision goes through one function, `send_to_bin()`. It prints for now
+   and will drive the Arduino later.
+5. The result is logged to a CSV and the photo is saved.
+
+## Results
+
+| | v3 | v4 | v5 |
+|---|---|---|---|
+| Test photos, 2 pens kept out of training | 14/20 | 14/20 | **20/20** |
+| Two unfamiliar black pens | 11/19 | 10/19 | **18/19** |
+| Test photos whose answer changes when turned | 10/20 | 12/20 | **3/20** |
+
+**What made the difference:** v4 had more photos than v3 but scored the same.
+Turning a photo changes nothing about the cap, yet v4 often changed its answer.
+Training on every photo at four angles fixed most of that.
+
+In the first live inspections, v5 matched my label 17 times out of 18. The one
+mistake was the costly kind: a pen with no cap was passed. That is what the
+second cost rule below is for.
+
+## The cost maths
+
+The numbers here are **placeholders**, not measured costs.
+
+| Symbol | Meaning | Placeholder |
+|---|---|---|
+| $V$ | value of a good pen | 1.50 |
+| $c$ | one replacement cap | 0.10 |
+| $w$ | labour per hour | 20.00 |
+| $t_f$ | seconds to fit a cap | 15 |
+| $t_h$ | seconds to check a pen | 5 |
+| $p$ | chance that rework succeeds | 0.95 |
+| $D$ | cost of scrapping a pen | 0.02 |
+| $E$ | total loss if a pen with no cap reaches a customer | 3.00 |
+
+### Rule 1: rework or scrap?
+
+One check costs $h$, and one rework costs $C$ (a cap, the fitting time and a
+check afterwards):
+
+```math
+h = \frac{w \, t_h}{3600} \approx 0.028
+\qquad
+C = c + \frac{w \, t_f}{3600} + h \approx 0.211
+```
+
+Rework gives a good pen with probability $p$, and a scrapped one otherwise. Its
+average value is:
+
+```math
+R = pV - (1-p)D - C \approx 1.21
+```
+
+Scrapping is worth $-D$. Rework is better when $R > -D$, which simplifies to:
+
+```math
+p > \frac{C}{V + D} \approx 0.14
+```
+
+So with these numbers, rework pays off if it succeeds more than about 14% of
+the time. For a pen worth about 0.20 or less, scrapping wins.
+
+### Rule 2: how sure must the model be to pass a pen?
+
+Let $q$ be the chance that a pen the model calls good really has no cap.
+
+- **Checking** a pen costs $h$ every time.
+- **Passing** it without a check costs nothing if it is good. If it has no cap,
+  I lose $E$ and also miss the value of fixing it, $R$ (or $-D$, if scrapping
+  is better).
+
+Passing is cheaper only while $q$ stays below:
+
+```math
+q^{*} = \frac{h}{h + E + \max(R,\,-D)} \approx 0.0066
+```
+
+So a pen should pass only when the model is at least $1 - q^{*} \approx 99.3\%$
+sure, and otherwise be checked by hand. On my first 18 inspections this would
+have held one pen, and it was the one the model got wrong.
+
+This treats the model's confidence as a true probability, which it is not.
+Testing that needs many more logged inspections. The rule is not yet connected
+to the inspection script.
+
+## Run it
+
+You need Python 3.11, because Teachable Machine exports an older Keras format.
+
+```bash
+python -m pip install -r requirements.txt
+python cost_rule.py                  # the cost maths, no camera needed
+python inspect_pens.py --camera 0    # inspect pens; try 1 for another camera
+```
+
+| File | Purpose |
+|---|---|
+| `inspect_pens.py` | inspect a pen, choose a bin, log the result |
+| `cost_rule.py` | the two cost rules above |
+| `live_label.py` | collect and label training photos |
+| `make_rotated.py` | copy each training photo at four angles |
+| `models/v5/` | the current model |
+| `process_log.txt` | the full story, including what went wrong |
+
+The training and test photos are not included.
+
+## Limits
+
+- The test set is small, and I used it while finding the angle problem, so
+  20/20 is not a final accuracy figure.
+- At least one of the pens in the 18 live inspections was probably in the
+  training photos.
+- With only two classes, the model must answer `good` or `no_cap`, even for an
+  empty table.
+
+## Next
+
+- Measure accuracy on pens the model has never seen
+- Replace the placeholder costs with real ones
+- Add the classes `empty`, `cap_wrong_end`, `wrong_cap` and `broken`
+- Drive a servo from an Arduino UNO
+- Bayesian success rates, yield prediction and a control chart
+
+Built with help from Claude Code.

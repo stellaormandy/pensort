@@ -1,0 +1,29 @@
+# Pen inspection cell
+
+Goal: classify pens by camera, then sort into pass / rework / scrap.
+This is a portfolio project, so explain key decisions as you go.
+
+## Classes
+- good -> pass
+- no_cap -> rework: "Add cap"
+- cap_wrong_end -> rework: "Move cap to the tip"
+- wrong_cap -> rework: "Swap cap"
+- broken -> scrap
+- empty -> no pen, do nothing
+
+## Current stage
+- No Arduino yet. I sort by hand from on-screen instructions.
+- Model: Teachable Machine export. Camera: phone or Mac webcam.
+- Start with good vs. no_cap, then add the other classes.
+
+## Requirements
+- Send every decision through send_to_bin(). It prints for now
+  and will use USB serial to an Arduino UNO and servo later.
+- Log to CSV: time, pen ID, attempt number, my label,
+  model label, confidence, bin.
+- Ask for my label before showing the model's.
+- Keep test pens separate from training pens.
+
+## Later
+- Cost rule for rework vs. scrap, Bayesian success rates,
+  Markov chain yield prediction, control chart.

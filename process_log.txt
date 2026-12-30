@@ -1,0 +1,136 @@
+# Pen inspection cell: process log
+
+Last updated: 30 December 2026
+
+## Goal
+Use a camera to classify pens, then sort them into pass, rework or scrap.
+This first stage covers two classes:
+- good: the cap is on properly
+- no_cap: the cap is missing
+
+There is no Arduino yet. The plan is in tutorial.txt.
+
+## Tools
+- Teachable Machine to train the model, exported as Keras
+- Python 3.11, TensorFlow 2.15 and OpenCV on a Mac
+- iPhone as the camera, pointing down at a table
+- Claude Code to help write the scripts, run tests and analyse the errors
+
+## What I did
+
+### 1. Took the first photos
+- Training: 76 good and 65 no_cap.
+- Testing: 10 good and 10 no_cap, using two pens (a green one and a
+  uni-ball Eye) that I keep out of training.
+
+### 2. Built a live labelling script (live_label.py)
+It shows the camera feed, predicts when I press Space, and asks whether the
+prediction is right. It then saves the photo under the correct label and logs
+it to predictions.csv. It never writes to the test folder.
+
+Setup problems I solved:
+- My Miniconda was the Intel version on an Apple chip, so I made a separate
+  Apple-chip Python 3.11 environment.
+- macOS blocked the camera until I gave permission.
+
+### 3. Tested model v3: 14 of 20
+It got all 10 no_cap photos right but only 4 of 10 good ones. Preparing the
+photos the way Teachable Machine does gave the same score, so the script was
+not the cause.
+
+### 4. Fixed the camera setup
+My first 8 live photos were handheld in front of the webcam. They looked
+nothing like my table photos, and v3 got only 3 of 8 right. I moved them to
+handheld_trial/ and switched to the iPhone above the table.
+
+### 5. Collected 23 more training photos
+These were rollerball pens like my originals. Training was now 86 good and
+78 no_cap.
+
+I also photographed two different black pens (19 photos). I kept them out of
+training, in outlier_pens/, as a check on unfamiliar pens.
+
+### 6. Trained v4: still 14 of 20
+More photos of similar pens did not raise the test score. v4 also got 17 of
+its own 86 good training photos wrong, so something else was going on.
+
+### 7. Found the cause: pen angle
+Many of the pens v4 got wrong were lying close to horizontal. To check, the
+same photos were turned by 90, 180 and 270 degrees. The cap does not change,
+so the answer should not either. But v4 changed its answer for 62 of 164
+training photos and 12 of 20 test photos.
+
+### 8. Trained v5 on rotated photos: 20 of 20
+make_rotated.py copies each training photo at four angles, giving 344 good
+and 312 no_cap photos. v5 used the same original photos as v4 and the default
+training settings.
+
+### 9. Tried v5 live
+It was correct on every pen I tried with the iPhone. I did not log these, so
+this is a trial and not a measured score.
+
+### 10. Built the inspection script (inspect_pens.py)
+It asks for my label before showing the model's, so the model cannot sway me.
+It then shows PASS or "REWORK: Add cap", sends the decision through
+send_to_bin(), and logs it to inspections.csv. The bin follows the model,
+because that is what the finished machine will do.
+
+First run: 17 of 18 correct (good 10 of 10, no_cap 7 of 8).
+The one mistake was an uncapped pen passed as good at 91% confidence. This is
+the worse kind of error, because a defect gets through. The pen's position in
+the picture may be part of the cause, but that is not proven. The script now
+also saves each inspected photo, so later mistakes can be studied.
+
+## Results
+
+                                            v3       v4       v5
+Test, good                                4/10     5/10    10/10
+Test, no_cap                             10/10     9/10    10/10
+Test total                               14/20    14/20    20/20
+Outlier pens (not in training)           11/19    10/19    18/19
+Test photos whose answer changes
+when the photo is turned                 10/20    12/20     3/20
+
+## What I learned
+1. Find the cause before adding data. 23 more photos did not raise the score.
+   Fixing the angle problem did.
+2. Look at the mistakes, not just the score. v3 and v4 both scored 14 of 20,
+   and the pattern only showed up in the photos v4 got wrong.
+3. Check a hunch with an experiment. Turning the same photos changed only the
+   angle, so it showed that angle affected the answer.
+4. Training photos should match real use. Handheld webcam photos and table
+   photos are very different to the model.
+5. Keep test pens separate. Otherwise the score can look better than it is.
+6. Labels need checking. I saved one uncapped pen as good by mistake, and
+   found it when the new photos were reviewed.
+7. Give each pen its own ID. I forgot to change it at first and had to correct
+   11 photos.
+
+## Limits
+- The test set is small: 20 photos of only two pens.
+- I used the test photos while finding the angle problem, so they are no
+  longer a completely fresh check.
+- v5 is not perfect. With the test photos turned to all four angles it got 75
+  of 80 right. All 5 mistakes were capped pens called no_cap.
+- A two-class model has to answer good or no_cap, even for an empty table.
+
+- The 17 of 18 is not a score on new pens. At least one of the two pens (n02)
+  appears to be in the training photos.
+
+## Next steps
+- Measure accuracy on 3 to 5 pens the model has never seen.
+- Add the empty class, then cap_wrong_end, wrong_cap and broken.
+- Connect the Arduino and servo.
+- Consider a guide or tray that holds every pen at the same angle.
+
+## Project files
+- live_label.py: live camera, prediction and labelling
+- inspect_pens.py: inspection, bin decision and logging
+- inspections.csv: log of inspections
+- make_rotated.py: makes the rotated training photos
+- requirements.txt: Python packages
+- predictions.csv: log of the live training photos
+- models/: v3, v4 and v5
+- train/, test/: training and test photos
+- train_rotated/: rotated photos used for v5
+- outlier_pens/, handheld_trial/: photos kept out of training

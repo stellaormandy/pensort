@@ -1,0 +1,12 @@
+# Private photos: never publish these folders
+/train/
+/test/
+/handheld_trial/
+
+# Not needed online
+/train_rotated/
+/outlier_pens/
+/inspection_photos/
+*.zip
+__pycache__/
+.DS_Store
