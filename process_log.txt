@@ -81,6 +81,19 @@ the worse kind of error, because a defect gets through. The pen's position in
 the picture may be part of the cause, but that is not proven. The script now
 also saves each inspected photo, so later mistakes can be studied.
 
+### 11. Worked out the cost rules (cost_rule.py)
+Rule 1 compares rework with scrap. Rule 2 works out how sure the model must be
+before a pen passes. Two inputs are real: the pen price ($2.59) and the time to
+fit a cap (5 caps in 10 seconds). The rest are estimates.
+- Rework beats scrap easily, unless a cap costs more than about $2.44.
+- A pen should pass only if the model is at least 99.5% sure.
+
+### 12. Added a hand check to the inspection script
+If the model says good but is less than 99.5% sure, the pen goes to CHECK BY
+HAND instead of PASS. This would have stopped the one bad pen that got through
+in step 10. The cost is some extra checks: 2 of the 10 capped test photos fall
+below the limit too.
+
 ## Results
 
                                             v3       v4       v5
@@ -127,6 +140,7 @@ when the photo is turned                 10/20    12/20     3/20
 - live_label.py: live camera, prediction and labelling
 - inspect_pens.py: inspection, bin decision and logging
 - inspections.csv: log of inspections
+- cost_rule.py: rework or scrap, and the confidence needed to pass
 - make_rotated.py: makes the rotated training photos
 - requirements.txt: Python packages
 - predictions.csv: log of the live training photos

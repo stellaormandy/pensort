@@ -22,9 +22,11 @@ done by hand from on-screen instructions. An Arduino and servo come next.
 1. An iPhone above the table sends live video to a Python script.
 2. I place a pen and give **my** label first, so the model can't sway me.
 3. The model (Teachable Machine, exported to Keras) gives its label and confidence.
-4. The decision goes through one function, `send_to_bin()`. It prints for now
+4. A cost rule picks the bin: pass, rework, or check by hand if the model says
+   `good` but isn't sure enough.
+5. The decision goes through one function, `send_to_bin()`. It prints for now
    and will drive the Arduino later.
-5. The result is logged to a CSV and the photo is saved.
+6. The result is logged to a CSV and the photo is saved.
 
 ## Results
 
@@ -111,8 +113,12 @@ sure, and otherwise be checked by hand. On my first 18 inspections this would
 have held one pen, and it was the one the model got wrong.
 
 This treats the model's confidence as a true probability, which it is not.
-Testing that needs many more logged inspections. The rule is not yet connected
-to the inspection script.
+Testing that needs many more logged inspections.
+
+`inspect_pens.py` uses this rule: below the limit it shows `CHECK BY HAND`
+instead of `PASS`. The limit is calculated from the costs, so changing a cost
+changes the limit. The catch is extra checks: 2 of the 10 capped test photos
+fall below it, even though the model got them right.
 
 ## Run it
 

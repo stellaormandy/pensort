@@ -20,6 +20,7 @@ from pathlib import Path
 
 import cv2
 
+from cost_rule import COSTS, max_no_cap_risk
 from live_label import (CLASSES, GREEN, MAX_ID_LENGTH, MODEL_DIR, ROOT, WHITE, YELLOW,
                         crop_square, draw, load_classifier, predict)
 
@@ -34,8 +35,19 @@ ACTIONS = {
     "good": ("pass", "PASS"),
     "no_cap": ("rework", "REWORK: Add cap"),
 }
+CHECK = ("check", "CHECK BY HAND")
+# Passing a pen with no cap costs far more than a quick look, so a "good" only
+# counts above this confidence. It follows from the costs in cost_rule.py.
+PASS_CONFIDENCE = 1 - max_no_cap_risk(COSTS)
 LABEL_KEYS = {"g": "good", "c": "no_cap"}
 RED = (80, 80, 255)
+
+
+def decide(model_label, confidence):
+    """Return (bin, instruction) for the model's answer."""
+    if model_label == "good" and confidence < PASS_CONFIDENCE:
+        return CHECK
+    return ACTIONS[model_label]
 
 
 def send_to_bin(bin_name, pen_id):
@@ -87,7 +99,7 @@ def inspect(photo, pen_id, my_label, model, labels):
     The bin follows the model, because that is what the finished cell will do.
     """
     model_label, confidence = predict(model, labels, photo)
-    bin_name, _ = ACTIONS[model_label]
+    bin_name, _ = decide(model_label, confidence)
     now = datetime.now()
     attempt = next_attempt(pen_id)
     row = {
@@ -111,8 +123,9 @@ def inspect(photo, pen_id, my_label, model, labels):
 
 def result_lines(row):
     agree = row["my_label"] == row["model_label"]
+    instructions = dict([CHECK, *ACTIONS.values()])
     return [
-        (ACTIONS[row["model_label"]][1], GREEN if row["bin"] == "pass" else YELLOW),
+        (instructions[row["bin"]], GREEN if row["bin"] == "pass" else YELLOW),
         (f"Model: {row['model_label']} {float(row['confidence']):.1%}   "
          f"You: {row['my_label']}", WHITE if agree else RED),
         (f"Pen {row['pen_id']}, attempt {row['attempt']}   Space = continue", WHITE),
@@ -132,6 +145,11 @@ def print_summary(rows):
         if mine:
             hits = sum(r["model_label"] == label for r in mine)
             print(f"  {label}: {hits} of {len(mine)}")
+    checked = [r for r in rows if r["bin"] == "check"]
+    caught = sum(r["my_label"] != "good" for r in checked)
+    escaped = sum(r["bin"] == "pass" and r["my_label"] != "good" for r in rows)
+    print(f"  Sent for a hand check: {len(checked)} ({caught} really had a problem)")
+    print(f"  Bad pens passed: {escaped}")
     for r in rows:
         if r["my_label"] != r["model_label"]:
             print(f"  Mismatch: pen {r['pen_id']} attempt {r['attempt']}, "
@@ -225,6 +243,7 @@ def main():
     args = parser.parse_args()
 
     model, labels = load_classifier(args.model)
+    print(f"Passing pens only when the model is at least {PASS_CONFIDENCE:.1%} sure.")
     camera = cv2.VideoCapture(args.camera)
     if not camera.isOpened():
         sys.exit(f"Could not open camera {args.camera}. Try another --camera number.")
