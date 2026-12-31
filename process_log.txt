@@ -39,8 +39,8 @@ not the cause.
 
 ### 4. Fixed the camera setup
 My first 8 live photos were handheld in front of the webcam. They looked
-nothing like my table photos, and v3 got only 3 of 8 right. moved them to
-handheld_trial/ and switched to the iPhone above the table.
+nothing like my table photos, and v3 got only 3 of 8 right. I took them
+out of training, later deleted them, and switched to the iPhone above the table.
 
 ### 5. Collected 23 more training photos
 These were rollerball pens like my originals. Training was now 86 good and
@@ -65,7 +65,7 @@ and 312 no_cap photos. v5 used the same original photos as v4 and the default
 training settings.
 
 ### 9. Tried v5 live
-correct on every pen I tried with the iPhone. I did not log these, so
+It was correct on every pen I tried with the iPhone. I did not log these, so
 this is a trial and not a measured score.
 
 ### 10. Built the inspection script (inspect_pens.py)
@@ -155,4 +155,4 @@ when the photo is turned                 10/20    12/20     3/20
 - models/: v3, v4 and v5
 - train/, test/: training and test photos
 - train_rotated/: rotated photos used for v5
-- outlier_pens/, handheld_trial/: photos kept out of training
+- outlier_pens/: photos kept out of training
